@@ -161,7 +161,10 @@ ON EACH [n.name, n.description];
 Create a `.env` file in the project root:
 
 ```env
-PDF_PATH = "C:\path\to\your\project\docs"
+# By default, ingest PDFs from the tracked docs/ folder.
+DOCS_FOLDER="docs"
+# Optionally use PDF_PATH for a single PDF, a folder, or comma-separated PDF paths.
+# PDF_PATH="C:\path\to\your\documents"
 GROQ_API_KEY="your_groq_api_key_here"
 GROQ_MODEL="openai/gpt-oss-20b"
 
@@ -178,6 +181,17 @@ CLASSIFICATION_CONFIDENCE_THRESHOLD=0.5
 ```
 
 Get a free Groq API key at https://console.groq.com/keys
+
+### Setting Up on Another Machine
+
+After cloning or pulling the repository on a new machine:
+
+1. Follow the installation steps above, including the required PDF-processing tools, Ollama, and (if using graph retrieval) Neo4j.
+2. Create a new `.env` file on that machine and add its own Groq API key and service credentials. `.env` is ignored by Git and is not included in a clone or pull.
+3. The sample PDFs in `docs/` are tracked, but the generated ChromaDB index in `dbfinal/chroma_db/` is ignored by Git. Run the ingestion pipeline to build the index locally before starting retrieval.
+4. Neo4j data is also stored by the Neo4j service, not in this repository. Initialize the schema and run ingestion with Neo4j available to populate the graph.
+
+The project files alone are therefore not sufficient to start retrieval on a fresh machine: configure the external services and generate the local indexes first.
 
 ## Running the Application
 
