@@ -92,10 +92,10 @@ def _get_indirect_impacts(tx, entity_name: str) -> list[dict]:
         """MATCH path = (source {name: $name})-[*2..3]-(target)
         WHERE source <> target
         RETURN DISTINCT target.name as target_name,
-               labels(target)[0] as target_type,
-               length(path) as depth,
-               [r IN relationships(path) | type(r)] as path_relationships,
-               [n IN nodes(path) | n.name] as path_nodes
+        labels(target)[0] as target_type,
+        length(path) as depth,
+        [r IN relationships(path) | type(r)] as path_relationships,
+        [n IN nodes(path) | n.name] as path_nodes
         ORDER BY depth
         LIMIT 20""",
         name=entity_name,
@@ -140,12 +140,8 @@ def perform_impact_analysis(query: str, llm) -> ImpactAnalysisResult:
             matched_name = entity_node["name"]
             print(f"  Matched graph entity: '{matched_name}'")
 
-            direct_raw = session.execute_read(
-                _get_direct_impacts, matched_name
-            )
-            indirect_raw = session.execute_read(
-                _get_indirect_impacts, matched_name
-            )
+            direct_raw = session.execute_read(_get_direct_impacts, matched_name)
+            indirect_raw = session.execute_read(_get_indirect_impacts, matched_name)
 
         driver.close()
     except Exception as e:
@@ -176,9 +172,7 @@ def perform_impact_analysis(query: str, llm) -> ImpactAnalysisResult:
         if any(d.affected_entity == item["target_name"] for d in direct_impacts):
             continue
         seen_indirect.add(item["target_name"])
-        path_desc = " -> ".join(
-            f"{node}" for node in item["path_nodes"] if node
-        )
+        path_desc = " -> ".join(f"{node}" for node in item["path_nodes"] if node)
         indirect_impacts.append(
             ImpactItem(
                 affected_entity=item["target_name"],

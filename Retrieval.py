@@ -6,13 +6,13 @@ from langchain_ollama import OllamaEmbeddings
 from langchain_chroma import Chroma
 from langchain_groq import ChatGroq
 from dotenv import load_dotenv
+from config import ENABLE_GRAPH_RETRIEVAL, GRAPH_FALLBACK_K, check_neo4j_available
+from query_classifier import classify_query
 
 import json
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-from config import ENABLE_GRAPH_RETRIEVAL, GRAPH_FALLBACK_K, check_neo4j_available
-from query_classifier import classify_query
 
 load_dotenv()
 
@@ -226,9 +226,7 @@ def main():
                     impact_result, supporting_chunks, standalone_query, llm, chatHistory
                 )
             else:
-                print(
-                    "  Entity not found in graph. Falling back to vector retrieval."
-                )
+                print("  Entity not found in graph. Falling back to vector retrieval.")
                 chunks = retrieve_chunks(standalone_query, k=GRAPH_FALLBACK_K)
                 if not chunks:
                     print("Assistant: No relevant documents found.\n")
@@ -238,9 +236,7 @@ def main():
                 )
         else:
             if classification.category == "GRAPH_RETRIEVAL" and not graph_available:
-                print(
-                    "  Neo4j unavailable. Falling back to vector retrieval (k=4)."
-                )
+                print("  Neo4j unavailable. Falling back to vector retrieval (k=4).")
                 k = GRAPH_FALLBACK_K
             elif classification.category == "HIGH_CHUNKS":
                 k = 4
@@ -262,9 +258,7 @@ def main():
                 print(f"  {index}. {preview}...")
                 print(format_chunk_provenance(chunk))
 
-            final_answer = generate_final_answer(
-                chunks, standalone_query, chatHistory
-            )
+            final_answer = generate_final_answer(chunks, standalone_query, chatHistory)
 
         chatHistory.append(HumanMessage(content=query))
         chatHistory.append(AIMessage(content=final_answer))
