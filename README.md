@@ -193,6 +193,25 @@ After cloning or pulling the repository on a new machine:
 
 The project files alone are therefore not sufficient to start retrieval on a fresh machine: configure the external services and generate the local indexes first.
 
+## Running with Docker Compose
+
+Docker Compose starts the app, Ollama, ChromaDB, and Neo4j. Copy `.env.example` to `.env`, set `GROQ_API_KEY` and a Neo4j password, then start the stack:
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+The app runs interactively in the terminal. Compose pulls `nomic-embed-text` and `minicpm-v4.6` into the Ollama volume on startup. The database services use persistent Docker volumes, and the app connects to them by Compose service name. If the manually started containers from an earlier setup are still running, stop and remove those containers first to free the published ports; do not remove their volumes.
+
+To run ingestion instead of starting the retrieval CLI:
+
+```bash
+docker compose run --rm app python Ingestion_pipeline.py
+```
+
+Stop the stack with `Ctrl+C`, or run `docker compose down`. `docker compose down -v` also deletes the persisted service data.
+
 ## Running the Application
 
 ### Step 1: Generate Sample Policy PDF (Optional)

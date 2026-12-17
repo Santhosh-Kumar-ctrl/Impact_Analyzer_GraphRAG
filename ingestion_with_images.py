@@ -3,6 +3,7 @@ from typing import List
 from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage
 from langchain_ollama import ChatOllama
+from config import OLLAMA_BASE_URL
 
 
 def separate_content_types(chunk):
@@ -102,7 +103,11 @@ def create_ai_enhanced_summary(text: str, tables: List[str], images: List[str]) 
 
     try:
         # Initialize LLM (needs vision model for images)
-        llm = ChatOllama(model="minicpm-v4.6", temperature=0)
+        llm = ChatOllama(
+            model="minicpm-v4.6",
+            temperature=0,
+            base_url=OLLAMA_BASE_URL,
+        )
 
         # Build the text prompt
         prompt_text = f"""You are creating a searchable description for document content retrieval.

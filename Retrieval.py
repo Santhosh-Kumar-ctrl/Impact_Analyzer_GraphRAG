@@ -6,7 +6,15 @@ from langchain_ollama import OllamaEmbeddings
 from langchain_chroma import Chroma
 from langchain_groq import ChatGroq
 from dotenv import load_dotenv
-from config import ENABLE_GRAPH_RETRIEVAL, GRAPH_FALLBACK_K, check_neo4j_available
+from config import (
+    CHROMA_COLLECTION,
+    CHROMA_HOST,
+    CHROMA_PORT,
+    ENABLE_GRAPH_RETRIEVAL,
+    GRAPH_FALLBACK_K,
+    OLLAMA_BASE_URL,
+    check_neo4j_available,
+)
 from query_classifier import classify_query
 
 import json
@@ -24,9 +32,14 @@ llm = ChatGroq(
     groq_api_key=os.getenv("GROQ_API_KEY"),
 )
 
-embedding_model = OllamaEmbeddings(model="nomic-embed-text")
+embedding_model = OllamaEmbeddings(
+    model="nomic-embed-text",
+    base_url=OLLAMA_BASE_URL,
+)
 db = Chroma(
-    persist_directory="dbfinal/chroma_db",
+    host=CHROMA_HOST,
+    port=CHROMA_PORT,
+    collection_name=CHROMA_COLLECTION,
     embedding_function=embedding_model,
     collection_metadata={"hnsw:space": "cosine"},
 )
@@ -34,8 +47,8 @@ collection_count = db._collection.count()
 
 if collection_count == 0:
     print(
-        "WARNING: No chunks are indexed in dbfinal/chroma_db yet. "
-        "Run Ingestion_pipeline.py first and make sure PDF_PATH points to a valid PDF."
+        "WARNING: No chunks are indexed in remote ChromaDB yet. "
+        "Run Ingestion_pipeline.py first and make sure PDF_PATH points to valid PDFs."
     )
 
 graph_available = False

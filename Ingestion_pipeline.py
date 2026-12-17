@@ -75,11 +75,9 @@ def advanced_ingestion_pipeline(pdf_paths):
         raise ValueError("No chunks were produced from the provided PDF files.")
 
     # Step 4: Vector Store
-    db = create_vector_store(
-        all_summarised_chunks, persist_directory="dbfinal/chroma_db"
-    )
+    db = create_vector_store(all_summarised_chunks)
 
-    print(f"Indexed {db._collection.count()} chunk(s) in dbfinal/chroma_db.")
+    print(f"Indexed {db._collection.count()} chunk(s) in remote ChromaDB.")
 
     if ENABLE_GRAPH_RETRIEVAL and check_neo4j_available():
         from graph_ingestion import run_graph_ingestion
