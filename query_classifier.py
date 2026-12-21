@@ -1,4 +1,6 @@
+import json
 import os
+
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 from dotenv import load_dotenv
@@ -15,23 +17,51 @@ _classifier_llm = ChatGroq(
 )
 
 CLASSIFICATION_PROMPT = """Classify the query into one category:
-- LOW_CHUNKS: Simple factual lookups needing 1-2 excerpts.
+- GENERAL_QUERY: Greetings, personal disclosures, and casual conversation answerable without information from the indexed documents.
+- LOW_CHUNKS: Simple factual lookups from the indexed documents, including asking which documents are available or what they cover. Use 1-2 excerpts.
 - HIGH_CHUNKS: Complex questions needing multiple sections.
 - GRAPH_RETRIEVAL: What-if scenarios, impact analysis, or policy change questions.
+
+Return only one JSON object with exactly these fields: category, reason, confidence.
+The category must exactly match one of the names above. Confidence must be a number
+from 0 to 1. Do not wrap the JSON in markdown fences.
 
 Classify the following query."""
 
 
 def classify_query(query: str) -> QueryClassification:
     try:
-        structured_llm = _classifier_llm.with_structured_output(QueryClassification)
         messages = [
             SystemMessage(content=CLASSIFICATION_PROMPT),
             HumanMessage(content=query),
         ]
-        result = structured_llm.invoke(messages)
+        response = _classifier_llm.invoke(messages)
+        content = response.content
+        if isinstance(content, list):
+            content = "".join(
+                item.get("text", "") if isinstance(item, dict) else str(item)
+                for item in content
+            )
+        if not isinstance(content, str):
+            raise ValueError("Classifier response was not text")
 
-        valid_categories = {"LOW_CHUNKS", "HIGH_CHUNKS", "GRAPH_RETRIEVAL"}
+        try:
+            data = json.loads(content)
+        except json.JSONDecodeError:
+            start = content.find("{")
+            end = content.rfind("}")
+            if start < 0 or end <= start:
+                raise
+            data = json.loads(content[start : end + 1])
+
+        result = QueryClassification.model_validate(data)
+
+        valid_categories = {
+            "GENERAL_QUERY",
+            "LOW_CHUNKS",
+            "HIGH_CHUNKS",
+            "GRAPH_RETRIEVAL",
+        }
         if result.category not in valid_categories:
             result.category = "HIGH_CHUNKS"
 

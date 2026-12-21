@@ -22,7 +22,9 @@ def _extract_impact_query(query: str, llm) -> ImpactQuery:
         max_tokens=256,
         groq_api_key=os.getenv("GROQ_API_KEY"),
     )
-    structured_llm = extraction_llm.with_structured_output(ImpactQuery)
+    structured_llm = extraction_llm.with_structured_output(
+        ImpactQuery, method="json_schema", strict=True
+    )
     messages = [
         SystemMessage(content=ENTITY_EXTRACTION_PROMPT),
         HumanMessage(content=query),

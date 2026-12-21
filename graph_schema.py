@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 class QueryClassification(BaseModel):
     category: str = Field(
-        description="One of: LOW_CHUNKS, HIGH_CHUNKS, GRAPH_RETRIEVAL"
+        description="One of: GENERAL_QUERY, LOW_CHUNKS, HIGH_CHUNKS, GRAPH_RETRIEVAL"
     )
     reason: str = Field(description="Brief explanation of why this category was chosen")
     confidence: float = Field(

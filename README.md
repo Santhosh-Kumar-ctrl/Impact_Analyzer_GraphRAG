@@ -4,7 +4,8 @@ A policy document question-answering system that combines vector-based retrieval
 
 ## Features
 
-- **Query Classification**: Automatically classifies queries into three categories using an LLM
+- **Query Classification**: Automatically classifies queries into four categories using an LLM
+  - `GENERAL_QUERY` - Greetings and conversation answered without document retrieval
   - `LOW_CHUNKS` - Simple factual queries (retrieves 2 chunks)
   - `HIGH_CHUNKS` - Complex queries requiring broader context (retrieves 4 chunks)
   - `GRAPH_RETRIEVAL` - What-if / impact analysis queries (uses Neo4j knowledge graph)
@@ -23,6 +24,8 @@ Query Rewriting (history-aware)
     |
     v
 Query Classification (Groq LLM)
+    |
+    +---> GENERAL_QUERY ---> LLM Answer (no document retrieval)
     |
     +---> LOW_CHUNKS ---> ChromaDB k=2 ---> LLM Answer
     |
@@ -211,6 +214,30 @@ docker compose run --rm app python Ingestion_pipeline.py
 ```
 
 Stop the stack with `Ctrl+C`, or run `docker compose down`. `docker compose down -v` also deletes the persisted service data.
+
+## Running the Backend API
+
+With the project environment activated and `.env` configured, start the FastAPI
+server from the project root:
+
+```bash
+uvicorn api.main:app --reload
+```
+
+The API is available at `http://127.0.0.1:8000`. Open
+`http://127.0.0.1:8000/docs` to explore the endpoints in Swagger UI.
+
+- `GET /api/health` reports API dependency status.
+- `POST /api/chat` classifies and answers general, document, and graph-impact
+  queries. Include recent user/assistant messages in `history` for follow-up
+  context; the API does not persist conversations between requests.
+
+Run the API tests after installing the development dependencies:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
 
 ## Running the Application
 
