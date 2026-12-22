@@ -232,6 +232,19 @@ Open `http://127.0.0.1:8001/docs` to explore the endpoints in Swagger UI.
   queries. Include recent user/assistant messages in `history` for follow-up
   context; the API does not persist conversations between requests.
 
+## Running the Frontend
+
+With Node.js 20 or newer installed, install and start the React application:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. Vite proxies `/api` requests to the FastAPI server
+at `http://127.0.0.1:8001`, so keep both servers running for chat requests.
+
 Run the API tests after installing the development dependencies:
 
 ```bash

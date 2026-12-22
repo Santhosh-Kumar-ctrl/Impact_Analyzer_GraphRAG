@@ -59,22 +59,22 @@ hosted on AWS.
 
 ### Tasks
 
-- [ ] Create a React + TypeScript + Vite frontend in a dedicated directory
+- [x] Create a React + TypeScript + Vite frontend in a dedicated directory
   (for example, `frontend/`).
-- [ ] Configure Tailwind CSS and a consistent layout for desktop and mobile.
-- [ ] Build a dashboard shell with navigation for Chat, Knowledge Graph, and
+- [x] Configure Tailwind CSS and a consistent layout for desktop and mobile.
+- [x] Build a dashboard shell with navigation for Chat, Knowledge Graph, and
   Documents.
-- [ ] Implement a chat interface with message history, loading/error states, and
+- [x] Implement a chat interface with message history, loading/error states, and
   rendering for normal and impact-analysis responses.
-- [ ] Connect the frontend to FastAPI using a single API client and typed
+- [x] Connect the frontend to FastAPI using a single API client and typed
   request/response interfaces.
-- [ ] Configure Vite's development proxy to route API requests to FastAPI.
+- [x] Configure Vite's development proxy to route API requests to FastAPI.
 
 ### Completion checks
 
-- The frontend runs locally and can send a chat message to the API.
-- Responses and API errors are displayed clearly.
-- The UI works at desktop and mobile viewport sizes.
+- [x] The frontend runs locally and can send a chat message to the API.
+- [x] Responses and API errors are displayed clearly.
+- [x] The UI works at desktop and mobile viewport sizes.
 
 ## Phase 3 — Advanced Functionality
 
