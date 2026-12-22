@@ -231,6 +231,21 @@ Open `http://127.0.0.1:8001/docs` to explore the endpoints in Swagger UI.
 - `POST /api/chat` classifies and answers general, document, and graph-impact
   queries. Include recent user/assistant messages in `history` for follow-up
   context; the API does not persist conversations between requests.
+- `POST /api/chat/stream` returns Server-Sent Events: `delta` events contain
+  answer text and the `complete` event contains the typed chat response.
+  Clients can stop receiving by aborting the request.
+- `GET /api/graph?query=...` returns matching graph entities and their direct
+  relationships for the supplied chat context;
+  `GET /api/graph/nodes/{node_id}` returns node properties and connected entities.
+- `GET /api/documents` lists PDFs under `DOCS_FOLDER`.
+- `POST /api/documents/upload` accepts a PDF up to 25 MB and queues it through
+  the existing vector and graph ingestion pipeline. Poll
+  `GET /api/documents/jobs/{job_id}` for its queued, processing, completed, or
+  failed status. Uploaded files are stored under `DOCS_FOLDER/uploads`.
+
+Conversation history remains client-managed and is not persisted by the API.
+Ingestion job status is held in backend memory and resets when the API restarts;
+uploaded PDF files remain in the documents directory.
 
 ## Running the Frontend
 

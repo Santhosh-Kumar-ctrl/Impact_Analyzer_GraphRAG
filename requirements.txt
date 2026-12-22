@@ -16,4 +16,5 @@ pydantic==2.13.4
 groq==0.37.1
 fpdf2==2.8.8
 fastapi==0.168.3
+python-multipart==0.0.20
 uvicorn[standard]==0.58.0

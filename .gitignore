@@ -81,3 +81,6 @@ coverage.xml
 
 #test files
 test_*.py
+!tests/test_api.py
+!tests/test_graph.py
+!tests/test_streaming.py

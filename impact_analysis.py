@@ -1,7 +1,11 @@
 import json
 import re
+from threading import Event
+from typing import Callable
+
 from langchain_core.messages import HumanMessage
 from graph_schema import ImpactAnalysisResult
+from streaming import stream_model_text
 
 
 def _format_impacts(impacts: list) -> str:
@@ -63,6 +67,8 @@ def generate_impact_answer(
     query: str,
     llm,
     chat_history=None,
+    on_token: Callable[[str], None] | None = None,
+    cancel_event: Event | None = None,
 ) -> str:
     try:
         evidence_text = ""
@@ -97,6 +103,13 @@ def generate_impact_answer(
 
         print("Generating impact analysis...")
         message = HumanMessage(content=prompt_text)
+        if on_token is not None:
+            return stream_model_text(
+                llm,
+                [message],
+                on_token,
+                cancel_event or Event(),
+            )
         response = llm.invoke([message])
 
         text = response.content
@@ -110,6 +123,8 @@ def generate_impact_answer(
         return text.strip()
 
     except Exception as e:
+        if on_token is not None:
+            raise
         print(f"Impact analysis generation failed: {e}")
         return (
             f"Impact analysis for: {impact_result.change_description}\n\n"

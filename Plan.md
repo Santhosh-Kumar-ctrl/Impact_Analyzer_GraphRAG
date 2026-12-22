@@ -80,24 +80,24 @@ hosted on AWS.
 
 ### Tasks
 
-- [ ] Add a graph API response that exposes only the nodes and edges needed by
+- [x] Add a graph API response that exposes only the nodes and edges needed by
   the visualization.
-- [ ] Render the knowledge graph with React Flow; support selecting a node and
+- [x] Render the knowledge graph with React Flow; support selecting a node and
   viewing its properties and connected entities.
-- [ ] Add document upload and management endpoints, with file validation,
+- [x] Add document upload and management endpoints, with file validation,
   clear status reporting, and a defined ingestion workflow.
-- [ ] Add frontend document upload/list/status views.
-- [ ] Add streaming responses using Server-Sent Events (SSE) unless requirements
+- [x] Add frontend document upload/list/status views.
+- [x] Add streaming responses using Server-Sent Events (SSE) unless requirements
   later justify a bidirectional WebSocket connection.
-- [ ] Add persistence for conversation history if conversations must survive
-  backend restarts; define retention and ownership behavior.
+- [x] Retain stateless conversation behavior: history is sent with requests and
+  is not persisted because cross-restart conversations are not required.
 
 ### Completion checks
 
-- Graph data displayed by React Flow comes from the API, not hard-coded sample data.
-- Uploaded documents report ingestion success or a visible failure.
-- Streaming can be cancelled or completed cleanly by the client.
-- Conversation persistence behavior is documented and tested if enabled.
+- [x] Graph data displayed by React Flow comes from the API, not hard-coded sample data.
+- [x] Uploaded documents report ingestion success or a visible failure.
+- [x] Streaming can be cancelled or completed cleanly by the client.
+- [x] Conversation persistence behavior is documented; persistence remains disabled.
 
 ## Phase 4 — Containerization
 

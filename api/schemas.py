@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -54,3 +54,62 @@ class HealthResponse(BaseModel):
     status: Literal["healthy", "degraded"]
     dependencies: dict[str, DependencyHealth]
     collection_count: int | None = None
+
+
+class GraphNodeResponse(BaseModel):
+    node_id: str
+    label: str
+    properties: dict[str, Any]
+
+
+class GraphEdgeResponse(BaseModel):
+    edge_id: str
+    source: str
+    target: str
+    label: str
+    properties: dict[str, Any]
+
+
+class GraphResponse(BaseModel):
+    nodes: list[GraphNodeResponse]
+    edges: list[GraphEdgeResponse]
+
+
+class GraphConnectionResponse(BaseModel):
+    edge_id: str
+    direction: Literal["incoming", "outgoing"]
+    label: str
+    properties: dict[str, Any]
+    node: GraphNodeResponse
+
+
+class GraphNodeDetailsResponse(BaseModel):
+    node: GraphNodeResponse
+    connections: list[GraphConnectionResponse]
+
+
+DocumentIngestionStatus = Literal[
+    "not_started", "queued", "processing", "completed", "failed"
+]
+
+
+class DocumentResponse(BaseModel):
+    document_id: str
+    filename: str
+    size_bytes: int
+    modified_at: str
+    ingestion_status: DocumentIngestionStatus
+    job_id: str | None = None
+    error: str | None = None
+
+
+class DocumentListResponse(BaseModel):
+    documents: list[DocumentResponse]
+
+
+class DocumentJobResponse(BaseModel):
+    job_id: str
+    document_id: str
+    filename: str
+    status: Literal["queued", "processing", "completed", "failed"]
+    error: str | None = None

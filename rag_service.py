@@ -3,8 +3,8 @@ import logging
 import os
 import re
 from dataclasses import dataclass
-from threading import Lock
-from typing import Any
+from threading import Event, Lock
+from typing import Any, Callable
 
 import requests
 from langchain_chroma import Chroma
@@ -26,6 +26,7 @@ from graph_retrieval import perform_impact_analysis
 from graph_schema import ImpactAnalysisResult, QueryClassification
 from impact_analysis import generate_impact_answer
 from query_classifier import classify_query
+from streaming import stream_model_text
 
 logger = logging.getLogger(__name__)
 
@@ -174,17 +175,61 @@ class RAGService:
         }
 
     def answer_query(
-        self, query: str, chat_history: list[BaseMessage] | None = None
+        self,
+        query: str,
+        chat_history: list[BaseMessage] | None = None,
+        on_token: Callable[[str], None] | None = None,
+        cancel_event: Event | None = None,
     ) -> QueryResult:
         history = chat_history or []
         standalone_query = self._get_standalone_query(query, history)
         classification = classify_query(standalone_query)
+        streamed = False
 
-        if classification.category == "GENERAL_QUERY":
+        def emit_token(text: str) -> None:
+            nonlocal streamed
+            if text and on_token is not None:
+                streamed = True
+                on_token(text)
+
+        token_callback = emit_token if on_token is not None else None
+
+        def result(
+            answer: str,
+            chunks: list,
+            impact: ImpactAnalysisResult | None,
+        ) -> QueryResult:
+            if on_token is not None and not streamed:
+                on_token(answer)
             return QueryResult(
                 classification=classification,
-                answer=self._generate_general_answer(query, history),
-                sources=[],
+                answer=answer,
+                sources=[self._source_from_chunk(chunk) for chunk in chunks],
+                impact=impact,
+            )
+
+        def generate_final_answer(chunks: list, search_query: str) -> str:
+            if token_callback is None:
+                return self._generate_final_answer(chunks, search_query, history)
+            return self._generate_final_answer(
+                chunks,
+                search_query,
+                history,
+                token_callback,
+                cancel_event,
+            )
+
+        if classification.category == "GENERAL_QUERY":
+            if token_callback is None:
+                answer = self._generate_general_answer(query, history)
+            else:
+                answer = self._generate_general_answer(
+                    query, history, token_callback, cancel_event
+                )
+            return result(
+                answer,
+                [],
+                None,
             )
 
         chunks = []
@@ -198,19 +243,30 @@ class RAGService:
             impact_result = perform_impact_analysis(standalone_query, self.llm)
             if impact_result.entities_found:
                 chunks = self._retrieve_chunks(standalone_query, k=2)
-                answer = generate_impact_answer(
-                    impact_result,
-                    chunks,
-                    standalone_query,
-                    self.llm,
-                    history,
-                )
+                if token_callback is None:
+                    answer = generate_impact_answer(
+                        impact_result,
+                        chunks,
+                        standalone_query,
+                        self.llm,
+                        history,
+                    )
+                else:
+                    answer = generate_impact_answer(
+                        impact_result,
+                        chunks,
+                        standalone_query,
+                        self.llm,
+                        history,
+                        on_token=token_callback,
+                        cancel_event=cancel_event,
+                    )
             else:
                 chunks = self._retrieve_chunks(
                     standalone_query, k=GRAPH_FALLBACK_K
                 )
                 answer = (
-                    self._generate_final_answer(chunks, standalone_query, history)
+                    generate_final_answer(chunks, standalone_query)
                     if chunks
                     else "No relevant documents found."
                 )
@@ -223,7 +279,7 @@ class RAGService:
                 k = 2
             chunks = self._retrieve_chunks(standalone_query, k=k)
             answer = (
-                self._generate_final_answer(chunks, standalone_query, history)
+                generate_final_answer(chunks, standalone_query)
                 if chunks
                 else (
                     "I couldn't retrieve any chunks because the vector store is empty. "
@@ -231,11 +287,20 @@ class RAGService:
                 )
             )
 
-        return QueryResult(
-            classification=classification,
-            answer=answer,
-            sources=[self._source_from_chunk(chunk) for chunk in chunks],
-            impact=impact_result,
+        return result(answer, chunks, impact_result)
+
+    def answer_query_stream(
+        self,
+        query: str,
+        chat_history: list[BaseMessage],
+        on_token: Callable[[str], None],
+        cancel_event: Event,
+    ) -> QueryResult:
+        return self.answer_query(
+            query,
+            chat_history,
+            on_token=on_token,
+            cancel_event=cancel_event,
         )
 
     def _retrieve_chunks(self, query: str, k: int) -> list:
@@ -263,7 +328,11 @@ class RAGService:
         return self._extract_text_content(response.content) or query
 
     def _generate_general_answer(
-        self, query: str, chat_history: list[BaseMessage]
+        self,
+        query: str,
+        chat_history: list[BaseMessage],
+        on_token: Callable[[str], None] | None = None,
+        cancel_event: Event | None = None,
     ) -> str:
         messages = [
             SystemMessage(
@@ -279,11 +348,23 @@ class RAGService:
             HumanMessage(content=query),
         ]
 
+        if on_token is not None:
+            return stream_model_text(
+                self.llm,
+                messages,
+                on_token,
+                cancel_event or Event(),
+            )
         response = self.llm.invoke(messages)
         return self._extract_text_content(response.content)
 
     def _generate_final_answer(
-        self, chunks: list, query: str, chat_history: list[BaseMessage]
+        self,
+        chunks: list,
+        query: str,
+        chat_history: list[BaseMessage],
+        on_token: Callable[[str], None] | None = None,
+        cancel_event: Event | None = None,
     ) -> str:
         prompt_text = f"""Based on the following documents, answer this question: {query}
 
@@ -323,7 +404,15 @@ ANSWER:"""
             )
             prompt_text = f"Conversation history:\n{history_text}\n\n{prompt_text}"
 
-        response = self.llm.invoke([HumanMessage(content=prompt_text)])
+        messages = [HumanMessage(content=prompt_text)]
+        if on_token is not None:
+            return stream_model_text(
+                self.llm,
+                messages,
+                on_token,
+                cancel_event or Event(),
+            )
+        response = self.llm.invoke(messages)
         return self._extract_text_content(response.content)
 
     def _source_from_chunk(self, chunk) -> RetrievedSource:
