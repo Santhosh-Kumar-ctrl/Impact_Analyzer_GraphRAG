@@ -221,11 +221,11 @@ With the project environment activated and `.env` configured, start the FastAPI
 server from the project root:
 
 ```bash
-uvicorn api.main:app --reload
+uvicorn api.main:app --reload --host 127.0.0.1 --port 8001
 ```
 
-The API is available at `http://127.0.0.1:8000`. Open
-`http://127.0.0.1:8000/docs` to explore the endpoints in Swagger UI.
+The API is available at `http://127.0.0.1:8001`. Port 8000 is used by ChromaDB.
+Open `http://127.0.0.1:8001/docs` to explore the endpoints in Swagger UI.
 
 - `GET /api/health` reports API dependency status.
 - `POST /api/chat` classifies and answers general, document, and graph-impact
