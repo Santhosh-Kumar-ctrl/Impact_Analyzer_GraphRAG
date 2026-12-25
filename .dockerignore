@@ -10,3 +10,5 @@ venv
 dbfinal
 dbv1
 *.log
+frontend/node_modules
+frontend/dist

@@ -198,22 +198,50 @@ The project files alone are therefore not sufficient to start retrieval on a fre
 
 ## Running with Docker Compose
 
-Docker Compose starts the app, Ollama, ChromaDB, and Neo4j. Copy `.env.example` to `.env`, set `GROQ_API_KEY` and a Neo4j password, then start the stack:
+The Compose stack builds the FastAPI backend and React/Nginx frontend and starts
+ChromaDB, Neo4j, and Ollama. Only the frontend is published to the host; it is
+bound to `127.0.0.1:8080` by default. Databases and the model server remain
+private on the Compose network.
+
+1. Copy `.env.example` to `.env`.
+2. Set `GROQ_API_KEY` and replace `NEO4J_PASSWORD` with a unique, strong
+   password. Do not commit `.env`.
+3. Pull the Ollama models before using embedding or PDF ingestion features. The
+   initialization job is separate from the five runtime services:
+
+   ```bash
+   docker compose --profile init run --rm ollama-models
+   ```
+
+4. Build and start the five runtime services:
+
+   ```bash
+   docker compose up --build -d
+   docker compose ps
+   ```
+
+Open `http://127.0.0.1:8080`. Nginx serves the frontend and proxies `/api/`
+requests, including streaming responses, to FastAPI. The backend waits for
+ChromaDB, Neo4j, and Ollama health checks before starting, and the frontend
+waits for the backend health check.
+
+If models were not pulled before startup, run the model-pull job later with the
+command above. Uploaded PDFs are stored in the persistent
+`documents-data` volume and processed through vector and graph ingestion.
+To ingest a PDF, use the Documents page to upload it. ChromaDB, Neo4j, Ollama,
+and document files use persistent named volumes. `docker compose down` stops
+the services without deleting volumes; `docker compose down -v` deletes all
+Compose-managed persistent data.
+
+Set `WEB_PORT` to change the published port. To intentionally expose the web
+interface beyond localhost, set `WEB_BIND_ADDRESS` (for example, `0.0.0.0`) and
+apply appropriate host firewall rules. Do not publish database or model ports.
+
+Validate the rendered Compose configuration with:
 
 ```bash
-cp .env.example .env
-docker compose up --build
+docker compose config --quiet
 ```
-
-The app runs interactively in the terminal. Compose pulls `nomic-embed-text` and `minicpm-v4.6` into the Ollama volume on startup. The database services use persistent Docker volumes, and the app connects to them by Compose service name. If the manually started containers from an earlier setup are still running, stop and remove those containers first to free the published ports; do not remove their volumes.
-
-To run ingestion instead of starting the retrieval CLI:
-
-```bash
-docker compose run --rm app python Ingestion_pipeline.py
-```
-
-Stop the stack with `Ctrl+C`, or run `docker compose down`. `docker compose down -v` also deletes the persisted service data.
 
 ## Running the Backend API
 

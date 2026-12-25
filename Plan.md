@@ -103,26 +103,30 @@ hosted on AWS.
 
 ### Tasks
 
-- [ ] Add a backend Dockerfile and a frontend build that produces static assets.
-- [ ] Configure Nginx to serve the frontend and proxy `/api/` requests to FastAPI.
-- [ ] Update Docker Compose for the backend, frontend/Nginx, ChromaDB, Neo4j,
+- [x] Add a backend Dockerfile and a frontend build that produces static assets.
+- [x] Configure Nginx to serve the frontend and proxy `/api/` requests to FastAPI.
+- [x] Update Docker Compose for the backend, frontend/Nginx, ChromaDB, Neo4j,
   and Ollama. Treat the Ollama model-pull job as an optional initialization
   service, not an additional user-facing application service.
-- [ ] Use service health checks and dependency readiness; do not rely only on
+- [x] Use service health checks and dependency readiness; do not rely only on
   container start order.
-- [ ] Keep ChromaDB, Neo4j, and Ollama data in persistent volumes.
-- [ ] Keep database/model ports private to the Compose network unless there is
+- [x] Keep ChromaDB, Neo4j, and Ollama data in persistent volumes.
+- [x] Keep database/model ports private to the Compose network unless there is
   a deliberate local-development need to publish them.
-- [ ] Add an environment-variable example and document required secrets without
+- [x] Add an environment-variable example and document required secrets without
   committing `.env` or credentials.
-- [ ] Test clean startup, restart with persisted data, and shutdown behavior.
+- [x] Test clean five-service Compose startup, restart, and shutdown. An isolated
+  Compose run confirmed all five services became healthy, the frontend and API
+  were reachable, and the uploaded document remained after restart.
 
 ### Completion checks
 
-- The frontend is reachable through Nginx and `/api` reaches FastAPI.
-- All five runtime services start and become healthy using Compose.
-- Data remains after restarting containers.
-- A fresh clone can be configured from documented example settings.
+- [x] The frontend is reachable through Nginx and `/api` reaches FastAPI.
+- [x] All five runtime services start and become healthy using Compose.
+- [ ] ChromaDB, Neo4j, Ollama, and document data remain after restarting the
+  Compose stack. Document persistence was verified; data persistence for the
+  three service databases was not separately seeded and verified.
+- [x] A fresh clone can be configured from documented example settings.
 
 ## Phase 5 — AWS Deployment
 
